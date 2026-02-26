@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nixta sto Palermo</title>
+  <style>
+    :root { font-family: -apple-system, system-ui, Segoe UI, Roboto, Arial; }
+    body { margin: 0; background: #0b0f14; color: #e7eef7; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 16px; }
+    h1 { margin: 6px 0 2px; font-size: 22px; }
+    .sub { opacity: .75; margin: 0 0 14px; font-size: 14px; }
+    .card { background: #121a23; border: 1px solid #1f2c3a; border-radius: 14px; padding: 14px; margin: 12px 0; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+    label { display:block; font-size: 13px; opacity: .8; margin-bottom: 6px; }
+    input[type="number"], input[type="text"] {
+      width: 100%; box-sizing: border-box;
+      padding: 10px 12px; border-radius: 12px;
+      border: 1px solid #26384a; background: #0d141c; color: #e7eef7;
+      outline: none;
+    }
+    input[type="checkbox"] { transform: scale(1.1); }
+    .roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 420px) { .roles { grid-template-columns: 1fr; } }
+    .roleItem { display:flex; gap: 10px; align-items:center; padding: 10px 12px; border-radius: 12px; border: 1px solid #26384a; background: #0d141c; }
+    button {
+      appearance: none; border: 1px solid #2b4156; background: #162231; color: #e7eef7;
+      padding: 10px 12px; border-radius: 12px; font-weight: 600;
+    }
+    button:disabled { opacity: .5; }
+    .btnRow { display:flex; gap: 10px; flex-wrap: wrap; }
+    .hint { font-size: 13px; opacity: .75; margin-top: 8px; }
+    .error { color: #ff9aa2; font-size: 13px; margin-top: 8px; }
+    .ok { color: #9cffd1; font-size: 13px; margin-top: 8px; }
+    .namesList { display:grid; gap: 8px; }
+    .pill { display:inline-block; padding: 6px 10px; border-radius: 999px; background:#0d141c; border:1px solid #26384a; font-size: 13px; opacity:.9; }
+    .players { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 640px) { .players { grid-template-columns: 1fr; } }
+    .playerBtn { width:100%; text-align:left; padding: 12px; background:#0d141c; border:1px solid #26384a; border-radius: 14px; }
+    .overlay {
+      position: fixed; inset: 0; display: none; place-items: center;
+      background: rgba(0,0,0,.72); padding: 16px;
+    }
+    .modal {
+      width: min(520px, 100%); background:#121a23; border:1px solid #1f2c3a;
+      border-radius: 16px; padding: 14px;
+    }
+    .modal h2 { margin: 0 0 10px; font-size: 18px; }
+    .bigRole { font-size: 22px; font-weight: 800; padding: 14px; border-radius: 14px;
+      background: #0d141c; border:1px solid #26384a; }
+    .center { text-align:center; }
+    .sep { height:1px; background:#1f2c3a; margin: 12px 0; }
+    .footer { opacity:.65; font-size: 12px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Nixta sto Palermo</h1>
+    <p class="sub">Role assigner (offline). Ρόλοι = labels. Πατάς όνομα → βλέπεις ρόλο κρυφά.</p>
+
+    <div class="card" id="setupCard">
+      <div class="row">
+        <div>
+          <label>Αριθμός παικτών (5–10)</label>
+          <input id="playerCount" type="number" min="5" max="10" value="6" />
+          <div class="hint">Θα ζητήσει τόσα ονόματα.</div>
+        </div>
+        <div>
+          <label>Πόσοι Πολίτες</label>
+          <input id="citizenCount" type="number" min="0" max="10" value="3" />
+          <div class="hint">Το σύνολο (πολίτες + επιλεγμένοι ρόλοι) πρέπει να = αριθμός παικτών.</div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label>Επίλεξε ρόλους (όσοι θες)</label>
+        <div class="roles" id="rolesBox"></div>
+        <div class="hint">Available: astinomos, giatros, roufianos, faneros dolofonos, krifos dolofonos, dimarxos, galatas</div>
+      </div>
+
+      <div class="sep"></div>
+
+      <div>
+        <label>Ονόματα παικτών (ένα-ένα)</label>
+        <div class="row">
+          <div>
+            <input id="nameInput" type="text" placeholder="γράψε όνομα και πάτα Add" autocomplete="off" />
+          </div>
+          <div class="btnRow">
+            <button id="addNameBtn">Add</button>
+            <button id="undoBtn">Undo</button>
+            <button id="clearBtn">Clear</button>
+          </div>
+        </div>
+        <div class="hint">Tip: κράτα απλά/μοναδικά ονόματα (π.χ. Nikos, Maria...).</div>
+
+        <div style="margin-top:10px;">
+          <div id="namesMeta"></div>
+          <div class="namesList" id="namesList"></div>
+        </div>
+
+        <div class="error" id="err"></div>
+        <div class="ok" id="ok"></div>
+
+        <div class="sep"></div>
+
+        <div class="btnRow">
+          <button id="assignBtn" disabled>Random Assign</button>
+          <button id="restartBtn">Restart</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="gameCard" style="display:none;">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <span class="pill" id="summaryPill"></span>
+        <button id="revealAllBtn" title="Χρήσιμο για host/έλεγχο (όχι για κανονικό παιχνίδι)">Reveal all (host)</button>
+        <button id="backBtn">Back to setup</button>
+      </div>
+      <div class="hint" style="margin-top:8px;">
+        Ο κάθε παίκτης: πατάει το όνομά του, καλύπτει την οθόνη με το χέρι του, βλέπει τον ρόλο, και πατάει “Hide”.
+      </div>
+      <div class="sep"></div>
+      <div class="players" id="playersGrid"></div>
+      <div class="footer">Offline • No data leaves the device • Random shuffle in-browser</div>
+    </div>
+  </div>
+
+  <!-- Role modal -->
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <h2 id="modalTitle">Ρόλος</h2>
+      <div class="bigRole center" id="modalRole">...</div>
+      <div class="hint center" style="margin-top:10px;">Μην το δείξεις σε κανέναν 🙂</div>
+      <div class="sep"></div>
+      <div class="btnRow" style="justify-content:center;">
+        <button id="hideBtn">Hide</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reveal-all modal -->
+  <div class="overlay" id="overlayAll">
+    <div class="modal">
+      <h2 class="center">Reveal all (host)</h2>
+      <div class="hint center">Χρησιμοποίησέ το μόνο αν θες να ελέγξεις ότι όλα είναι σωστά.</div>
+      <div class="sep"></div>
+      <div id="allList"></div>
+      <div class="sep"></div>
+      <div class="btnRow" style="justify-content:center;">
+        <button id="closeAllBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const ROLES = [
+    "astinomos",
+    "giatros",
+    "roufianos",
+    "faneros dolofonos",
+    "krifos dolofonos",
+    "dimarxos",
+    "galatas"
+  ];
+
+  const $ = (id) => document.getElementById(id);
+
+  const state = {
+    names: [],
+    selectedRoles: new Set(),
+    assignments: null, // Map(name -> role)
+  };
+
+  // Build roles checkboxes
+  const rolesBox = $("rolesBox");
+  ROLES.forEach(r => {
+    const div = document.createElement("label");
+    div.className = "roleItem";
+    div.innerHTML = `<input type="checkbox" data-role="${r}"><span>${r}</span>`;
+    rolesBox.appendChild(div);
+  });
+
+  rolesBox.addEventListener("change", (e) => {
+    const cb = e.target;
+    if (cb && cb.matches('input[type="checkbox"][data-role]')) {
+      const role = cb.getAttribute("data-role");
+      if (cb.checked) state.selectedRoles.add(role);
+      else state.selectedRoles.delete(role);
+      validate();
+    }
+  });
+
+  function setMsg(err = "", ok = "") {
+    $("err").textContent = err;
+    $("ok").textContent = ok;
+  }
+
+  function clampInt(v, min, max, fallback) {
+    const n = parseInt(v, 10);
+    if (Number.isNaN(n)) return fallback;
+    return Math.max(min, Math.min(max, n));
+  }
+
+  function desiredPlayerCount() {
+    return clampInt($("playerCount").value, 5, 10, 6);
+  }
+
+  function desiredCitizenCount() {
+    return clampInt($("citizenCount").value, 0, 10, 3);
+  }
+
+  function requiredTotalRoles() {
+    return state.selectedRoles.size + desiredCitizenCount();
+  }
+
+  function renderNames() {
+    const list = $("namesList");
+    list.innerHTML = "";
+    state.names.forEach((n, idx) => {
+      const line = document.createElement("div");
+      line.className = "pill";
+      line.textContent = `${idx+1}. ${n}`;
+      list.appendChild(line);
+    });
+    $("namesMeta").innerHTML = `<span class="pill">Names: ${state.names.length}/${desiredPlayerCount()}</span>`;
+  }
+
+  function validate() {
+    setMsg("");
+
+    const pc = desiredPlayerCount();
+    $("playerCount").value = pc;
+
+    const cc = desiredCitizenCount();
+    $("citizenCount").value = cc;
+
+    // Keep citizen max sensible
+    $("citizenCount").max = pc;
+
+    const total = requiredTotalRoles();
+
+    let err = "";
+    if (total !== pc) {
+      err = `Λάθος σύνολο: πολίτες (${cc}) + ρόλοι (${state.selectedRoles.size}) = ${total}, αλλά παίκτες = ${pc}.`;
+    } else if (state.names.length > pc) {
+      err = `Έχεις βάλει παραπάνω ονόματα από τους παίκτες (${pc}).`;
+    }
+
+    // enable assign when OK and names count matches
+    const canAssign = (err === "" && state.names.length === pc && pc >= 5 && pc <= 10);
+    $("assignBtn").disabled = !canAssign;
+
+    if (err) setMsg(err, "");
+    else if (canAssign) setMsg("", "Έτοιμο! Πάτα Random Assign.");
+    else setMsg("", "");
+  }
+
+  // Name add/undo/clear
+  $("addNameBtn").addEventListener("click", () => {
+    const pc = desiredPlayerCount();
+    const raw = $("nameInput").value.trim();
+    if (!raw) return;
+
+    if (state.names.length >= pc) {
+      setMsg(`Έχεις ήδη ${pc} ονόματα.`, "");
+      return;
+    }
+
+    if (state.names.some(n => n.toLowerCase() === raw.toLowerCase())) {
+      setMsg("Υπάρχει ήδη ίδιο όνομα. Βάλε κάτι μοναδικό.", "");
+      return;
+    }
+
+    state.names.push(raw);
+    $("nameInput").value = "";
+    renderNames();
+    validate();
+  });
+
+  $("nameInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") $("addNameBtn").click();
+  });
+
+  $("undoBtn").addEventListener("click", () => {
+    state.names.pop();
+    renderNames();
+    validate();
+  });
+
+  $("clearBtn").addEventListener("click", () => {
+    state.names = [];
+    renderNames();
+    validate();
+  });
+
+  $("restartBtn").addEventListener("click", () => {
+    // full reset (except role checkboxes UI we reset too)
+    state.names = [];
+    state.selectedRoles = new Set();
+    state.assignments = null;
+
+    // reset checkboxes
+    rolesBox.querySelectorAll('input[type="checkbox"][data-role]').forEach(cb => cb.checked = false);
+
+    $("playerCount").value = 6;
+    $("citizenCount").value = 3;
+    $("nameInput").value = "";
+
+    renderNames();
+    validate();
+
+    // go to setup view
+    $("gameCard").style.display = "none";
+    $("setupCard").style.display = "block";
+  });
+
+  // Random assign
+  function shuffle(arr) {
+    // Fisher-Yates
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  $("assignBtn").addEventListener("click", () => {
+    const pc = desiredPlayerCount();
+    const cc = desiredCitizenCount();
+    const roles = Array.from(state.selectedRoles);
+
+    const total = roles.length + cc;
+    if (total !== pc) {
+      setMsg("Διόρθωσε πρώτα πολίτες/ρόλους ώστε να βγαίνει ακριβώς ο αριθμός παικτών.", "");
+      return;
+    }
+    if (state.names.length !== pc) {
+      setMsg("Βάλε πρώτα όλα τα ονόματα.", "");
+      return;
+    }
+
+    // Build role pool
+    const pool = [];
+    for (let i=0; i<cc; i++) pool.push("politis");
+    roles.forEach(r => pool.push(r));
+
+    shuffle(pool);
+
+    const map = new Map();
+    state.names.forEach((name, idx) => map.set(name, pool[idx]));
+    state.assignments = map;
+
+    // show game screen
+    $("setupCard").style.display = "none";
+    $("gameCard").style.display = "block";
+
+    $("summaryPill").textContent = `Players: ${pc} • Polites: ${cc} • Roles: ${roles.length}`;
+
+    renderPlayersGrid();
+  });
+
+  function renderPlayersGrid() {
+    const grid = $("playersGrid");
+    grid.innerHTML = "";
+    state.names.forEach(name => {
+      const btn = document.createElement("button");
+      btn.className = "playerBtn";
+      btn.textContent = name;
+      btn.addEventListener("click", () => showRoleFor(name));
+      grid.appendChild(btn);
+    });
+  }
+
+  // Role modal
+  function showRoleFor(name) {
+    if (!state.assignments) return;
+    $("modalTitle").textContent = `Paiktis: ${name}`;
+    $("modalRole").textContent = state.assignments.get(name);
+    $("overlay").style.display = "grid";
+  }
+  $("hideBtn").addEventListener("click", () => {
+    $("overlay").style.display = "none";
+    $("modalRole").textContent = "...";
+  });
+  $("overlay").addEventListener("click", (e) => {
+    if (e.target === $("overlay")) $("hideBtn").click();
+  });
+
+  // Reveal all (host)
+  $("revealAllBtn").addEventListener("click", () => {
+    if (!state.assignments) return;
+    const box = $("allList");
+    box.innerHTML = "";
+    state.names.forEach(n => {
+      const p = document.createElement("div");
+      p.style.padding = "8px 10px";
+      p.style.border = "1px solid #26384a";
+      p.style.borderRadius = "12px";
+      p.style.background = "#0d141c";
+      p.style.marginBottom = "8px";
+      p.textContent = `${n}: ${state.assignments.get(n)}`;
+      box.appendChild(p);
+    });
+    $("overlayAll").style.display = "grid";
+  });
+  $("closeAllBtn").addEventListener("click", () => {
+    $("overlayAll").style.display = "none";
+    $("allList").innerHTML = "";
+  });
+  $("overlayAll").addEventListener("click", (e) => {
+    if (e.target === $("overlayAll")) $("closeAllBtn").click();
+  });
+
+  $("backBtn").addEventListener("click", () => {
+    $("gameCard").style.display = "none";
+    $("setupCard").style.display = "block";
+    setMsg("", "");
+  });
+
+  // Validate on number changes
+  $("playerCount").addEventListener("input", () => {
+    // if player count reduces below current names, keep names but validation will warn
+    validate();
+    renderNames();
+  });
+  $("citizenCount").addEventListener("input", validate);
+
+  // initial render
+  renderNames();
+  validate();
+</script>
+</body>
+</html>
